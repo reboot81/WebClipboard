@@ -20,7 +20,7 @@ Implementation is local; no deployment, commit, or push has been performed.
 - Earlier local pip-audit and npm audit checks reported no known vulnerabilities; both registry-backed checks later hit a temporary network name-resolution failure, so those results should be treated as incomplete.
 - Chromium pairing, synchronization, clipboard copy, clear and individual revocation passed.
 - Playwright: 18 tests passed, 8 skipped by design across Chromium/Firefox/WebKit. The final owner rotation recovery and guest reload tests also passed separately.
-- Docker is unavailable on the macOS development host; Docker host deployment remains pending.
+- Docker is unavailable on the macOS development host; the Docker host deployment remains pending.
 
 ## Environment limitations
 

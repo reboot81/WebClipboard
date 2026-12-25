@@ -16,9 +16,9 @@ browser-side encryption. No native client, browser extension, database, or CDN.
 - Clipboard keys are random AES-256 keys. AES-GCM uses random 96-bit nonces and
   authenticated version/room/key-epoch context. Keys and plaintext stay in memory.
 
-## Run on Docker host with Docker
+## Run on the Docker host with Docker
 
-Use Docker Engine with Compose on Docker host. Node is only required by the image build
+Use Docker Engine with Compose on the Docker host. Node is only required by the image build
 stage, not on the host. Ensure the external network `webclipboard-net` exists
 and the tunnel connector is attached before starting. Copy the configuration:
 
@@ -136,7 +136,7 @@ automatically. Tests create temporary local certificates and test credentials
 under ignored `.test-runtime/`; never deploy or commit these files.
 
 For local development only, load `.env` into the shell, override `HOST=127.0.0.1`,
-and run `.venv/bin/python -m app` behind a local HTTPS proxy. Production on Docker host uses
+and run `.venv/bin/python -m app` behind a local HTTPS proxy. Production on the Docker host uses
 the internal Docker network. Use one worker only: state is held in one process.
 
 [STATUS.md](STATUS.md) records executed verification and remaining acceptance checks.
@@ -144,7 +144,7 @@ the internal Docker network. Use one worker only: state is held in one process.
 ## Cloudflare configuration for WebClipboard
 
 WebClipboard uses two hostnames with different authentication mechanisms. Both
-are routed through Cloudflare Tunnel to the same Docker container on Docker host.
+are routed through Cloudflare Tunnel to the same Docker container on the Docker host.
 
 ### 1. Docker networking
 
@@ -221,7 +221,7 @@ uses WebSockets for real-time clipboard synchronization.
 
 ### 7. Application environment variables
 
-Configure the application's `.env` file on Docker host:
+Configure the application's `.env` file on the Docker host:
 
 ```dotenv
 AUTH_PROVIDER=cloudflare
@@ -289,7 +289,7 @@ The admin hostname must require Cloudflare Access authentication. The guest host
 must display the WebClipboard pairing interface without requiring Cloudflare
 authentication.
 
-To deploy frontend changes, rebuild and recreate the container on Docker host:
+To deploy frontend changes, rebuild and recreate the container on the Docker host:
 
 ```sh
 docker compose build --no-cache webclipboard

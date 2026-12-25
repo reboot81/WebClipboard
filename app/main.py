@@ -239,7 +239,7 @@ def create_app(settings=None, auth=None):
 
     @app.get("/static/{name}")
     async def static(name: str):
-        if name not in {"app.js", "style.css", "eff_large_wordlist.txt", "Aldrich.ttf"} or not (STATIC / name).is_file():
+        if name not in {"app.js", "style.css", "eff_large_wordlist.txt", "fonts/Aldrich.ttf"} or not (STATIC / name).is_file():
             raise HTTPException(404)
         return FileResponse(STATIC / name)
 

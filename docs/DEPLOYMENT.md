@@ -1,8 +1,8 @@
 # Cloudflare deployment
 
-Target server: **Docker host**. Container: **webclipboard**. External Docker network:
+Target server: **the Docker host**. Container: **webclipboard**. External Docker network:
 **webclipboard-net**. Container port: **8080**. Published host ports: **none**.
-No Cloudflare or Docker host resources are changed automatically by this repository.
+No Cloudflare or the Docker host resources are changed automatically by this repository.
 
 Before starting, check `docker network inspect webclipboard-net`. If the dedicated
 network does not yet exist, create it with `docker network create webclipboard-net`.
@@ -12,7 +12,7 @@ Preserve its other networks and routes. The connector container's actual name is
 deployment-specific; do not rename or replace it.
 
 Copy `.env.example` to `.env`, review proxy trust as described below, then run
-`docker compose build --no-cache webclipboard` and `docker compose up -d --force-recreate webclipboard` on Docker host.
+`docker compose build --no-cache webclipboard` and `docker compose up -d --force-recreate webclipboard` on the Docker host.
 
 ## Access policy
 
@@ -88,7 +88,7 @@ local test fixtures.
 
 ## Rebuild after frontend changes
 
-Copy the updated frontend sources to Docker host and run:
+Copy the updated frontend sources to the Docker host and run:
 
 ```sh
 docker compose build --no-cache webclipboard

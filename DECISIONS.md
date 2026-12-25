@@ -47,10 +47,10 @@ policy. Backend independently validates RS256 signature, issuer, audience,
 timestamps, subject, and email allowlist. It does not infer a passkey ceremony
 from an email header. The guest hostname uses application pairing only.
 
-## Docker host deployment
+## the Docker host deployment
 
-Production runs as container `webclipboard` on Docker host, attached to external Docker
+Production runs as container `webclipboard` on the Docker host, attached to external Docker
 network `webclipboard-net`. No Docker port is published. Both tunnel hostnames
 route to `http://webclipboard:8080` over that network. The existing tunnel connector
 must share the network, and its actual peer IP must be configured for trusted
-`CF-Connecting-IP` handling. These files do not modify Docker host or Cloudflare.
+`CF-Connecting-IP` handling. These files do not modify the Docker host or Cloudflare.
