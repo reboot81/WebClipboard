@@ -1,0 +1,12 @@
+{
+  "name": "webclipboard",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "test": "node --test tests/crypto.test.mjs",
+    "test:browser": "playwright test"
+  },
+  "dependencies": { "@serenity-kit/opaque": "1.1.0" },
+  "devDependencies": { "@playwright/test": "1.66.1", "esbuild": "0.28.2" }
+}

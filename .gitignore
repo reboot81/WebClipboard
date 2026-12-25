@@ -1,0 +1,15 @@
+.env
+.venv/
+node_modules/
+frontend/static/app.js
+frontend/static/app.js.LICENSE.txt
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+test-results/
+playwright-report/
+*.pyc
+.DS_Store
+.coverage
+dist/
+.test-runtime/
