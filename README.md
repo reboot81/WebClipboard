@@ -140,3 +140,162 @@ and run `.venv/bin/python -m app` behind a local HTTPS proxy. Production on Dock
 the internal Docker network. Use one worker only: state is held in one process.
 
 [STATUS.md](STATUS.md) records executed verification and remaining acceptance checks.
+
+## Cloudflare configuration for WebClipboard
+
+WebClipboard uses two hostnames with different authentication mechanisms. Both
+are routed through Cloudflare Tunnel to the same Docker container on Docker host.
+
+### 1. Docker networking
+
+Create a dedicated Docker network and attach the existing Cloudflare Tunnel
+connector:
+
+```sh
+docker network create webclipboard-net
+docker network connect webclipboard-net <cloudflared-container>
+```
+
+Ensure the network attachment is included in the persistent tunnel container
+configuration so it survives container recreation. The WebClipboard container uses
+this external network. No host ports are published.
+
+### 2. Cloudflare Zero Trust authentication
+
+Navigate to **Zero Trust → Integrations → Identity providers**. Add and enable
+Passkeys as an identity provider.
+
+### 3. Cloudflare Access application
+
+Navigate to **Zero Trust → Access controls → Applications → Add an application →
+Self-hosted** and configure:
+
+| Setting | Value |
+| --- | --- |
+| Application name | WebClipboard Admin |
+| Application hostname | `<owner-hostname>` |
+| Session duration | 24 hours |
+| Identity provider | Passkeys |
+| Accept all identity providers | Disabled |
+| Policy name | WebClipboard Owner |
+| Policy action | Allow |
+| Include | `<authorized-owner-email>` |
+
+Save the application and retrieve its Application Audience (AUD) and Zero Trust
+Team Domain. Put those values in `.env`; the backend independently validates the
+Access JWT and still enforces the application session's configured one-hour limit.
+
+### 4. Cloudflare Tunnel
+
+Navigate to **Zero Trust → Networks → Connectors → Cloudflare Tunnels**. Select the
+existing tunnel and add these published application routes:
+
+| Hostname | Service |
+| --- | --- |
+| `<owner-hostname>` | `http://webclipboard:8080` |
+| `<guest-hostname>` | `http://webclipboard:8080` |
+
+Cloudflare should automatically create the corresponding proxied DNS CNAME records.
+Do not create a Cloudflare Access application for the guest hostname. Guest
+authentication uses WebClipboard's temporary four-word pairing mechanism.
+
+### 5. Cache configuration
+
+Navigate to **Domain → Caching → Cache Rules → Create rule**.
+
+Rule name: `WebClipboard - Bypass cache`
+
+Custom filter expression:
+
+```text
+(http.host eq "<owner-hostname>") or (http.host eq "<guest-hostname>")
+```
+
+Set **Cache eligibility** to **Bypass cache**. The application also returns
+`Cache-Control: no-store` for sensitive pages and static assets.
+
+### 6. WebSocket support
+
+Navigate to **Domain → Network** and ensure WebSockets are enabled. WebClipboard
+uses WebSockets for real-time clipboard synchronization.
+
+### 7. Application environment variables
+
+Configure the application's `.env` file on Docker host:
+
+```dotenv
+AUTH_PROVIDER=cloudflare
+CF_ACCESS_AUD=<application-audience>
+CF_ACCESS_TEAM_DOMAIN=<team-name>.cloudflareaccess.com
+
+OWNER_HOSTNAME=<owner-hostname>
+GUEST_HOSTNAME=<guest-hostname>
+
+ALLOWED_IDENTITIES=<authorized-owner-email>
+ALLOWED_ORIGINS=https://<owner-hostname>,https://<guest-hostname>
+```
+
+Keep `.env` and tunnel credentials out of Git. The remaining application defaults
+are listed in the [configuration table](#configuration).
+
+### 8. Architecture
+
+```text
+Owner browser                         Guest browser
+<owner-hostname>                      <guest-hostname>
+Cloudflare Access / Passkey           Four-word pairing
+          \                              /
+           Cloudflare Edge
+           HTTPS / WSS · Cache bypass
+                     |
+           Cloudflare Tunnel connector
+                     |
+           Docker network: webclipboard-net
+                     |
+           Container: webclipboard
+           HTTP :8080 · no published ports
+           encrypted clipboard data only
+```
+
+### 9. Security considerations
+
+- Validate Cloudflare Access JWT signatures, audience, issuer and expiration on
+  the backend.
+- Restrict allowed HTTP origins and WebSocket origins.
+- Enforce application-level authentication and rate limiting on the guest hostname.
+- Configure additional Cloudflare rate limiting for pairing endpoints where supported.
+- Encrypt clipboard contents client-side before transmission. Cloudflare terminates
+  TLS and must not receive plaintext clipboard contents.
+- Do not expose the backend directly to the internet.
+- Publish the guest hostname only after authentication, session management and
+  encryption have been tested.
+
+### 10. Verification and troubleshooting
+
+Verify public DNS resolution and HTTPS connectivity:
+
+```sh
+dig <owner-hostname> @1.1.1.1 +short
+dig <guest-hostname> @1.1.1.1 +short
+
+curl -I https://<owner-hostname>
+curl -I https://<guest-hostname>
+```
+
+If public DNS resolution works but local resolution fails, check for cached NXDOMAIN
+responses in the local DNS resolver, operating system and browser.
+
+The admin hostname must require Cloudflare Access authentication. The guest hostname
+must display the WebClipboard pairing interface without requiring Cloudflare
+authentication.
+
+To deploy frontend changes, rebuild and recreate the container on Docker host:
+
+```sh
+docker compose build --no-cache webclipboard
+docker compose up -d --force-recreate webclipboard
+```
+
+This configuration assumes the application implements the specified environment
+variables and authentication mechanisms. Cloudflare dashboard labels may change,
+and rate-limiting capabilities depend on the Cloudflare subscription.
