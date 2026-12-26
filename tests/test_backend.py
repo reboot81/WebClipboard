@@ -408,3 +408,13 @@ def test_guest_cleanup_is_idempotent_and_revokes_old_session(app):
     guest_client, device = guest(app, owner)
     assert guest_client.post("/api/guest/cleanup", json={}).status_code == 200
     assert device.token not in app.state.service.sessions
+
+
+def test_static_nested_font_path_is_served(client):
+    font = client.get("/static/fonts/Aldrich.ttf")
+    wordlist = client.get("/static/eff_large_wordlist.txt")
+    assert font.status_code == 200
+    assert font.headers["content-type"] == "font/ttf"
+    assert len(font.content) > 10000
+    assert wordlist.status_code == 200
+    assert client.get("/static/../app/main.py").status_code == 404

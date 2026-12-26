@@ -237,7 +237,7 @@ def create_app(settings=None, auth=None):
     async def index():
         return FileResponse(STATIC / "index.html")
 
-    @app.get("/static/{name}")
+    @app.get("/static/{name:path}")
     async def static(name: str):
         if (
             name not in {"app.js", "style.css", "eff_large_wordlist.txt", "fonts/Aldrich.ttf"}
