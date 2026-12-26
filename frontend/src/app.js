@@ -563,7 +563,7 @@ try {
   $('pair-form').hidden = S.config.role !== 'guest';
   $('owner-start').hidden = S.config.role !== 'owner';
   if (S.config.role === 'guest') {
-    try { await api('/api/session'); await api('/api/disconnect', {}); }
+    try { await api('/api/guest/cleanup', {}); }
     catch (e) { if (e.status !== 401) { S.disconnectPending = true; $('retry-disconnect').hidden = false; error('A previous session could not be revoked. Retry before pairing.'); } }
   }
   if (S.config.role === 'owner') {

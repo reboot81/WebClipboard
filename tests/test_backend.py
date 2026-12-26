@@ -393,3 +393,18 @@ async def test_disconnected_peer_does_not_break_broadcast_or_cleanup(app):
     await service.broadcast(room, {"type": "state"})
     await service.sweep()
     assert room.ciphertext is None
+
+
+def test_guest_cleanup_is_idempotent_and_revokes_old_session(app):
+    public = TestClient(app, base_url="https://guest.test", headers={"origin": "https://guest.test"})
+    assert public.post("/api/guest/cleanup", json={}).status_code == 200
+    assert public.post("/api/guest/cleanup", json={}).status_code == 200
+    owner_client = TestClient(
+        app,
+        base_url="https://owner.test",
+        headers={"origin": "https://owner.test", "cf-access-jwt-assertion": "owner"},
+    )
+    owner = start(owner_client)
+    guest_client, device = guest(app, owner)
+    assert guest_client.post("/api/guest/cleanup", json={}).status_code == 200
+    assert device.token not in app.state.service.sessions

@@ -224,7 +224,7 @@ def create_app(settings=None, auth=None):
                 "X-Content-Type-Options": "nosniff",
                 "X-Frame-Options": "DENY",
                 "Permissions-Policy": "clipboard-read=(), clipboard-write=(self), camera=(), microphone=(), geolocation=()",
-                "Content-Security-Policy": "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; connect-src 'self'; img-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; object-src 'none'",
+                "Content-Security-Policy": "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; font-src 'self'; connect-src 'self'; img-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; object-src 'none'",
                 "Strict-Transport-Security": "max-age=31536000",
             }
         )
@@ -239,7 +239,10 @@ def create_app(settings=None, auth=None):
 
     @app.get("/static/{name}")
     async def static(name: str):
-        if name not in {"app.js", "style.css", "eff_large_wordlist.txt", "fonts/Aldrich.ttf"} or not (STATIC / name).is_file():
+        if (
+            name not in {"app.js", "style.css", "eff_large_wordlist.txt", "fonts/Aldrich.ttf"}
+            or not (STATIC / name).is_file()
+        ):
             raise HTTPException(404)
         return FileResponse(STATIC / name)
 
@@ -307,6 +310,21 @@ def create_app(settings=None, auth=None):
             "rotation": room.rotation,
             "wrappedKey": session.wrapped_key,
         }
+
+    @app.post("/api/guest/cleanup")
+    async def guest_cleanup(request: Request):
+        if request.headers["host"] != settings.guest_hostname:
+            raise HTTPException(403)
+        token = request.cookies.get(COOKIE, "")
+        session = service.sessions.get(token)
+        if session and session.host == settings.guest_hostname and session.role == "guest":
+            room = service.rooms.get(session.room_id)
+            if room:
+                async with room.lock:
+                    await service.revoke(session)
+        response = JSONResponse({"ok": True})
+        response.delete_cookie(COOKIE, path="/", secure=True, httponly=True, samesite="strict")
+        return response
 
     @app.post("/api/disconnect")
     async def disconnect(request: Request):
